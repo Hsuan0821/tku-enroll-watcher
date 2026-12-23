@@ -1,1 +1,7 @@
-# 已通知過的活動網址紀錄（由 GitHub Actions 自動更新）
+https://enroll.tku.edu.tw/course.aspx?cid=ATBX1151230
+https://enroll.tku.edu.tw/course.aspx?cid=AZ202701001
+https://enroll.tku.edu.tw/course.aspx?cid=AZ202701002
+https://enroll.tku.edu.tw/course.aspx?cid=TAMX20261228
+https://enroll.tku.edu.tw/course.aspx?cid=TKUCSL1228
+https://enroll.tku.edu.tw/course.aspx?cid=fklx20261229
+https://enroll.tku.edu.tw/local_listing.aspx

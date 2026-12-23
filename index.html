@@ -6,6 +6,27 @@
   <title>淡江活動清單</title>
   <style>
     body { font-family: sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+    #updated { margin: 0; color: #333; }
+    .actions-right { display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .record-btn {
+      display: inline-block;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid #2563eb;
+      border-radius: 6px;
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .record-btn:hover { background: #eff6ff; }
+    .toggle { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
     .controls { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; }
     .meta { color: #555; font-size: 0.9rem; margin: 0.4rem 0; }
@@ -13,10 +34,15 @@
 </head>
 <body>
   <h1>淡江活動報名清單</h1>
-  <p id="updated">載入中...</p>
+  <div class="status-row">
+    <p id="updated">載入中...</p>
+    <div class="actions-right">
+      <a id="personalRecordBtn" class="record-btn" href="#" target="_blank" rel="noopener" style="display:none;">個人研習紀錄</a>
+      <label class="toggle"><input id="onlyOpen" type="checkbox" checked /> 只看未截止</label>
+    </div>
+  </div>
   <div class="controls">
     <input id="kw" type="text" placeholder="輸入關鍵字（如：研習、講座）" />
-    <label><input id="onlyOpen" type="checkbox" checked /> 只看未截止</label>
   </div>
   <div id="list"></div>
   <script>
@@ -25,6 +51,7 @@
       const kw = document.getElementById("kw").value.trim().toLowerCase();
       const onlyOpen = document.getElementById("onlyOpen").checked;
       const items = allCourses.filter(c => {
+        if (c.title && c.title.includes("個人研習紀錄")) return false;
         if (onlyOpen && !c.is_open) return false;
         if (kw && !c.title.toLowerCase().includes(kw)) return false;
         return true;
@@ -43,6 +70,13 @@
       .then(r => r.json())
       .then(data => {
         document.getElementById("updated").textContent = "最後更新：" + (data.updated_at || "");
+        const btn = document.getElementById("personalRecordBtn");
+        const recordUrl = data.personal_record_url
+          || (data.courses || []).find(c => c.title && c.title.includes("個人研習紀錄"))?.url;
+        if (recordUrl) {
+          btn.href = recordUrl;
+          btn.style.display = "inline-block";
+        }
         allCourses = data.courses || [];
         render();
       })

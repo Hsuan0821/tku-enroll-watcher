@@ -26,7 +26,6 @@
       font-size: 0.9rem;
     }
     .record-btn:hover { background: #eff6ff; }
-    .toggle { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
     .controls { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; }
     .meta { color: #555; font-size: 0.9rem; margin: 0.4rem 0; }
@@ -38,7 +37,6 @@
     <p id="updated">載入中...</p>
     <div class="actions-right">
       <a id="personalRecordBtn" class="record-btn" href="#" target="_blank" rel="noopener" style="display:none;">個人研習紀錄</a>
-      <label class="toggle"><input id="onlyOpen" type="checkbox" checked /> 只看未截止</label>
     </div>
   </div>
   <div class="controls">
@@ -50,10 +48,8 @@
     const RECORD_KEY = "\u500b\u4eba\u7814\u7fd2\u8a18\u9304";
     function render() {
       const kw = document.getElementById("kw").value.trim().toLowerCase();
-      const onlyOpen = document.getElementById("onlyOpen").checked;
       const items = allCourses.filter(c => {
         if (c.title && c.title.includes(RECORD_KEY)) return false;
-        if (onlyOpen && !c.is_open) return false;
         if (kw && !c.title.toLowerCase().includes(kw)) return false;
         return true;
       });
@@ -85,7 +81,6 @@
         document.getElementById("updated").textContent = "尚未產生 courses.json，請先執行一次 Actions。";
       });
     document.getElementById("kw").addEventListener("input", render);
-    document.getElementById("onlyOpen").addEventListener("change", render);
   </script>
 </body>
 </html>

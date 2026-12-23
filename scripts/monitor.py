@@ -18,9 +18,9 @@ HEADERS = {
         "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     )
 }
-KEYWORDS = ("研習", "講座", "工作坊", "說明會")
 RECORD_TITLE = "\u500b\u4eba\u7814\u7fd2\u8a18\u9304"
-EXCLUDE_TITLES = (RECORD_TITLE, "個人研習記錄")
+EXCLUDE_TITLES = (RECORD_TITLE, "個人研習記錄", "回首頁", "登入", "登出", "最新消息")
+EXCLUDE_URL_PARTS = ("default.aspx", "login", "logout", "local_listing.aspx", "javascript:", "#")
 
 
 def load_seen() -> set[str]:
@@ -111,6 +111,16 @@ def fetch_detail_schedule(url: str) -> tuple[str, str, datetime | None]:
     return deadline_str, event_range, deadline_dt
 
 
+def is_course_link(url: str, href: str, title: str) -> bool:
+    lower_href = href.lower()
+    lower_url = url.lower()
+    if any(part in lower_href or part in lower_url for part in EXCLUDE_URL_PARTS):
+        return False
+    if any(ex in title for ex in EXCLUDE_TITLES):
+        return False
+    return "course.aspx" in lower_url or "cid=" in lower_url
+
+
 def fetch_courses() -> tuple[list[dict], str | None]:
     resp = requests.get(BASE_URL, headers=HEADERS, timeout=20)
     resp.raise_for_status()
@@ -124,19 +134,21 @@ def fetch_courses() -> tuple[list[dict], str | None]:
     for a in soup.select("a[href]"):
         title = " ".join(a.get_text(" ", strip=True).split())
         href = a.get("href", "").strip()
-        if not title or len(title) < 4:
+        if not href:
             continue
 
         url = urljoin(BASE_URL, href)
         if "enroll.tku.edu.tw" not in url:
             continue
 
-        if any(ex in title for ex in EXCLUDE_TITLES):
-            if RECORD_TITLE in title or "個人研習記錄" in title:
-                personal_record_url = url
+        if RECORD_TITLE in title or "個人研習記錄" in title or "local_listing.aspx" in url.lower():
+            personal_record_url = url
             continue
 
-        if not any(k in title for k in KEYWORDS):
+        if not title or len(title) < 2:
+            continue
+
+        if not is_course_link(url, href, title):
             continue
 
         if url in seen_urls:
@@ -161,7 +173,7 @@ def fetch_courses() -> tuple[list[dict], str | None]:
 def send_discord(new_items: list[dict]) -> None:
     if not WEBHOOK_URL or not new_items:
         return
-    lines = [f"📢 **淡江活動【講座／研習】（尚未截止）（共 {len(new_items)} 筆）**", ""]
+    lines = [f"📢 **淡江活動報名清單（共 {len(new_items)} 筆新活動）**", ""]
     for idx, item in enumerate(new_items[:10], start=1):
         deadline_line = (
             "未填寫報名起迄日（預設保留）"
@@ -184,18 +196,12 @@ def send_discord(new_items: list[dict]) -> None:
 def main() -> None:
     seen = load_seen()
     courses, personal_record_url = fetch_courses()
-    record_from_list = next(
-        (c["url"] for c in courses if RECORD_TITLE in c["title"] or "個人研習紀錄" in c["title"]),
-        None,
-    )
-    personal_record_url = personal_record_url or record_from_list
     courses = [
         c for c in courses
         if RECORD_TITLE not in c["title"] and "個人研習記錄" not in c["title"]
     ]
 
-    active_courses = [c for c in courses if c["is_open"]]
-    new_items = [c for c in active_courses if c["url"] not in seen]
+    new_items = [c for c in courses if c["url"] not in seen]
     send_discord(new_items)
 
     for c in courses:

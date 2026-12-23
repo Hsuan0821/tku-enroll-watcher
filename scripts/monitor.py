@@ -86,10 +86,20 @@ def fetch_courses() -> list[dict]:
 def send_discord(new_items: list[dict]) -> None:
     if not WEBHOOK_URL or not new_items:
         return
-    lines = [f"📢 **淡江活動報名新通知**（{len(new_items)} 筆）"]
-    for item in new_items[:10]:
-        lines.append(f"• [{item['title']}]({item['url']})｜截止：{item['deadline']}")
-    payload = {"content": "\n".join(lines)[:1900]}
+    lines = [f"📢 **淡江活動【講座／研習】（尚未截止）（共 {len(new_items)} 筆）**", ""]
+    for idx, item in enumerate(new_items[:10], start=1):
+        deadline_line = (
+            "未填寫報名起迄日（預設保留）"
+            if item["deadline"] == "未標示"
+            else f"報名截止：{item['deadline']}"
+        )
+        lines.append(f"{idx}. **{item['title']}**")
+        lines.append(f"   🗓️ {deadline_line}")
+        lines.append(f"   {item['url']}")
+    payload = {
+        "username": "淡江活動小幫手",
+        "content": "\n".join(lines)[:1950],
+    }
     r = requests.post(WEBHOOK_URL, json=payload, timeout=15)
     r.raise_for_status()
 

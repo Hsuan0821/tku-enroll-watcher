@@ -118,8 +118,9 @@ def send_discord(new_items: list[dict]) -> None:
 def main() -> None:
     seen = load_seen()
     courses, personal_record_url = fetch_courses()
-    active_courses = [c for c in courses if c["is_open"]]
+    courses = [c for c in courses if "個人研習紀錄" not in c["title"]]
 
+    active_courses = [c for c in courses if c["is_open"]]
     new_items = [c for c in active_courses if c["url"] not in seen]
     send_discord(new_items)
 

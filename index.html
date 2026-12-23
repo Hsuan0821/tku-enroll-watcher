@@ -45,13 +45,14 @@
     <input id="kw" type="text" placeholder="輸入關鍵字（如：研習、講座）" />
   </div>
   <div id="list"></div>
-  <script>
+    <script>
     let allCourses = [];
+    const RECORD_KEY = "\u500b\u4eba\u7814\u7fd2\u8a18\u9304";
     function render() {
       const kw = document.getElementById("kw").value.trim().toLowerCase();
       const onlyOpen = document.getElementById("onlyOpen").checked;
       const items = allCourses.filter(c => {
-        if (c.title && c.title.includes("個人研習紀錄")) return false;
+        if (c.title && c.title.includes(RECORD_KEY)) return false;
         if (onlyOpen && !c.is_open) return false;
         if (kw && !c.title.toLowerCase().includes(kw)) return false;
         return true;
@@ -66,17 +67,16 @@
           `).join("")
         : "<p>目前沒有符合條件的活動。</p>";
     }
-    fetch("./data/courses.json")
+    fetch("./data/courses.json?t=" + Date.now())
       .then(r => r.json())
       .then(data => {
         document.getElementById("updated").textContent = "最後更新：" + (data.updated_at || "");
         const btn = document.getElementById("personalRecordBtn");
         const recordUrl = data.personal_record_url
-          || (data.courses || []).find(c => c.title && c.title.includes("個人研習紀錄"))?.url;
-        if (recordUrl) {
-          btn.href = recordUrl;
-          btn.style.display = "inline-block";
-        }
+          || (data.courses || []).find(c => c.title && c.title.includes(RECORD_KEY))?.url
+          || "https://enroll.tku.edu.tw/local_listing.aspx";
+        btn.href = recordUrl;
+        btn.style.display = "inline-block";
         allCourses = data.courses || [];
         render();
       })
@@ -86,5 +86,7 @@
     document.getElementById("kw").addEventListener("input", render);
     document.getElementById("onlyOpen").addEventListener("change", render);
   </script>
+
+
 </body>
 </html>

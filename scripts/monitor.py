@@ -19,6 +19,7 @@ HEADERS = {
     )
 }
 KEYWORDS = ("研習", "講座", "工作坊", "說明會")
+EXCLUDE_TITLES = ("個人研習紀錄",)
 
 
 def load_seen() -> set[str]:
@@ -46,7 +47,7 @@ def parse_deadline(text: str) -> datetime | None:
         return None
 
 
-def fetch_courses() -> list[dict]:
+def fetch_courses() -> tuple[list[dict], str | None]:
     resp = requests.get(BASE_URL, headers=HEADERS, timeout=20)
     resp.raise_for_status()
     resp.encoding = resp.apparent_encoding or "utf-8"
@@ -54,17 +55,27 @@ def fetch_courses() -> list[dict]:
 
     courses: list[dict] = []
     seen_urls: set[str] = set()
+    personal_record_url: str | None = None
 
     for a in soup.select("a[href]"):
         title = " ".join(a.get_text(" ", strip=True).split())
         href = a.get("href", "").strip()
         if not title or len(title) < 4:
             continue
+
+        url = urljoin(BASE_URL, href)
+        if "enroll.tku.edu.tw" not in url:
+            continue
+
+        if any(ex in title for ex in EXCLUDE_TITLES):
+            if "個人研習紀錄" in title:
+                personal_record_url = url
+            continue
+
         if not any(k in title for k in KEYWORDS):
             continue
 
-        url = urljoin(BASE_URL, href)
-        if url in seen_urls or "enroll.tku.edu.tw" not in url:
+        if url in seen_urls:
             continue
         seen_urls.add(url)
 
@@ -80,7 +91,7 @@ def fetch_courses() -> list[dict]:
         })
         time.sleep(0.2)
 
-    return courses
+    return courses, personal_record_url
 
 
 def send_discord(new_items: list[dict]) -> None:
@@ -106,7 +117,7 @@ def send_discord(new_items: list[dict]) -> None:
 
 def main() -> None:
     seen = load_seen()
-    courses = fetch_courses()
+    courses, personal_record_url = fetch_courses()
     active_courses = [c for c in courses if c["is_open"]]
 
     new_items = [c for c in active_courses if c["url"] not in seen]
@@ -121,6 +132,7 @@ def main() -> None:
         json.dump(
             {
                 "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "personal_record_url": personal_record_url,
                 "courses": courses,
             },
             f,

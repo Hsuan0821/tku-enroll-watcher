@@ -45,7 +45,7 @@
     <input id="kw" type="text" placeholder="輸入關鍵字（如：研習、講座）" />
   </div>
   <div id="list"></div>
-    <script>
+  <script>
     let allCourses = [];
     const RECORD_KEY = "\u500b\u4eba\u7814\u7fd2\u8a18\u9304";
     function render() {
@@ -63,6 +63,7 @@
             <div class="card">
               <a href="${c.url}" target="_blank" rel="noopener">${c.title}</a>
               <div class="meta">截止日：${c.deadline}｜狀態：${c.is_open ? "可報名" : "已截止"}</div>
+              ${c.event_time && c.event_time !== "未標示" ? `<div class="meta">活動時間：${c.event_time}</div>` : ""}
             </div>
           `).join("")
         : "<p>目前沒有符合條件的活動。</p>";
@@ -86,7 +87,5 @@
     document.getElementById("kw").addEventListener("input", render);
     document.getElementById("onlyOpen").addEventListener("change", render);
   </script>
-
-
 </body>
 </html>

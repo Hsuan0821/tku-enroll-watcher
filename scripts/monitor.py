@@ -19,7 +19,7 @@ HEADERS = {
     )
 }
 KEYWORDS = ("研習", "講座", "工作坊", "說明會")
-EXCLUDE_TITLES = ("個人研習紀錄",)
+EXCLUDE_TITLES = ("個人研習記錄",)
 
 
 def load_seen() -> set[str]:
@@ -68,7 +68,7 @@ def fetch_courses() -> tuple[list[dict], str | None]:
             continue
 
         if any(ex in title for ex in EXCLUDE_TITLES):
-            if "個人研習紀錄" in title:
+            if "個人研習記錄" in title:
                 personal_record_url = url
             continue
 
@@ -118,7 +118,7 @@ def send_discord(new_items: list[dict]) -> None:
 def main() -> None:
     seen = load_seen()
     courses, personal_record_url = fetch_courses()
-    courses = [c for c in courses if "個人研習紀錄" not in c["title"]]
+    courses = [c for c in courses if "個人研習記錄" not in c["title"]]
 
     active_courses = [c for c in courses if c["is_open"]]
     new_items = [c for c in active_courses if c["url"] not in seen]
